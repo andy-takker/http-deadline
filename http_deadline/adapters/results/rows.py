@@ -13,6 +13,7 @@ from http_deadline.domains.entities import (
     ExperimentSpec,
     OperationObservation,
     Outcome,
+    PolicyId,
     RecordedEvent,
 )
 
@@ -132,9 +133,7 @@ def _operation_row(
         "duration_ms": dur_ms(duration_s),
         "budget_ms": dur_ms(budget_s),
         "target_deadline_offset_ms": ms(target_s, origin),
-        "enforced_deadline_offset_ms": ms(
-            result.enforced_deadline_s if result is not None else None, origin
-        ),
+        "enforced_deadline_offset_ms": ms(_enforced_s(observation, budget_s), origin),
         "outcome": observation.outcome.value,
         "last_failure_kind": (
             result.last_failure_kind.value
@@ -165,6 +164,17 @@ def _operation_row(
         ),
         "note": observation.note,
     }
+
+
+def _enforced_s(observation: OperationObservation, budget_s: float) -> float | None:
+    """D enforces t0 + B by definition, even if the task was cancelled before
+    it could report a result; C's boundary depends on admission and is only
+    known from the result."""
+    if observation.result is not None:
+        return observation.result.enforced_deadline_s
+    if observation.identity.policy is PolicyId.OPERATION_DEADLINE:
+        return observation.started_s + budget_s
+    return None
 
 
 def attempt_rows(

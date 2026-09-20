@@ -34,6 +34,11 @@ class TestSuiteImportContracts:
             tmp_path / "tests",
             ignore=shutil.ignore_patterns("__pycache__"),
         )
+        shutil.copytree(
+            ROOT / "tools",
+            tmp_path / "tools",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
         shutil.copy(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
         policies = tmp_path / "http_deadline" / "domains" / "policies.py"
         policies.write_text(
