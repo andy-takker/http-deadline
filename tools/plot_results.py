@@ -147,11 +147,16 @@ def plot_timeline(scenario_dir: Path, out_dir: Path) -> None:
     ax.set_yticklabels([LABELS[p] for p in reversed(order)])
     ax.set_xlabel("мс от t0 (вход в операцию, до семафора); часы loop.time()")
     longest = max(num(chosen[p]["duration_ms"]) or 0 for p in order)
-    ax.set_xlim(0, max(longest, budget) * 1.3)
-    n = sum(1 for r in rows if r["role"] == "measured")
+    enforced_max = max(
+        (num(chosen[p]["enforced_deadline_offset_ms"]) or 0)
+        - (num(chosen[p]["started_offset_ms"]) or 0)
+        for p in order
+    )
+    ax.set_xlim(0, max(longest, budget, enforced_max) * 1.25)
+    n = sum(1 for r in rows if r["role"] == "measured") // max(len(order), 1)
     ax.set_title(
         f"{scenario_dir.name}: одна операция на политику, ближайшая к медиане "
-        f"(N={n}, warmup=healthy, run={manifest['run_id']})",
+        f"(N={n} на политику, warmup=healthy, run={manifest['run_id']})",
         fontsize=9,
     )
     handles: list[Artist] = [
@@ -162,7 +167,7 @@ def plot_timeline(scenario_dir: Path, out_dir: Path) -> None:
         plt.Line2D([], [], color="#c0504d", linestyle=":", label="D_enforced политики")
     )
     handles.append(plt.Line2D([], [], color="#c0504d", label="D_target"))
-    ax.legend(handles=handles, loc="upper right", fontsize=7, ncol=3)
+    ax.legend(handles=handles, loc="lower right", fontsize=7, ncol=3)
     ids = ", ".join(f"{LABELS[p]}={chosen[p]['operation_id']}" for p in order)
     fig.text(0.01, 0.01, ids, fontsize=6, color="#555555")
     fig.tight_layout(rect=(0, 0.04, 1, 1))

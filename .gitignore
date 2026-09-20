@@ -227,3 +227,6 @@ results/published-*/derived/*.png
 !results/published-*/derived/*.png
 junit.xml
 coverage.xml
+# event logs of published runs live in events.tar.gz next to them
+results/published-*/*/client-events.jsonl
+results/published-*/*/server-events.jsonl
