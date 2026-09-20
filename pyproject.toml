@@ -1,0 +1,161 @@
+[project]
+name = "http-deadline"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Sergey Natalenko", email = "sergey.natalenko@mail.ru" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+http-deadline = "http_deadline:main"
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.15",
+    "mypy>=2.3.1",
+    "pytest>=9.1.1",
+    "ruff>=0.16.8",
+]
+
+[tool.uv]
+package = false
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+python_files = "test_*"
+python_functions = "test_*"
+python_classes = "TestSuite*"
+addopts = """
+    -p no:cacheprovider
+    -p no:ament_copyright
+    -p no:ament_flake8
+    -p no:ament_lint
+    -p no:ament_pep257
+    -p no:ament_xmllint
+    -p no:launch_ros
+    -p no:launch_testing
+"""
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.coverage.report]
+fail_under = 80
+
+show_missing = true
+skip_covered = false
+skip_empty = true
+omit = [
+    "*/migrations/*",
+    "*/__main__.py",
+]
+exclude_also = [
+    "def __repr__",
+    "if self.debug:",
+    "if settings.DEBUG",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if 0:",
+    "if __name__ == __main__:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+    "pass",
+]
+
+[tool.coverage.run]
+branch = false
+source = ["http_deadline"]
+command_line = "-m pytest"
+
+[tool.coverage.xml]
+output = "coverage.xml"
+
+[tool.ruff]
+line-length = 88
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+]
+indent-width = 4
+target-version = "py313"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = [
+    "BLE",
+    "C90",
+    "E",
+    "F",
+    "G",
+    "I",
+    "ICN",
+    "ISC",
+    "PLE",
+    "Q",
+    "RUF006",
+    "RUF100",
+    "S101",
+    "T10",
+    "T20",
+    "TID",
+    "UP",
+    "W",
+    "PLC0415",
+    "PLC0414",
+    "PLC0132",
+]
+ignore = ["ISC001"]
+fixable = ["ALL"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["http_deadline", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+check_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_defs = true
+ignore_missing_imports = false
+no_implicit_optional = true
+
+[tool.importlinter]
+root_packages = ["http_deadline", "tests"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Production must not import tests"
+type = "forbidden"
+source_modules = ["http_deadline"]
+forbidden_modules = ["tests"]
+
+[[tool.importlinter.contracts]]
+name = "Domain must not import adapters"
+type = "forbidden"
+source_modules = ["http_deadline.domains"]
+forbidden_modules = ["http_deadline.adapters"]
+
+[[tool.importlinter.contracts]]
+name = "Domain must not import presentors"
+type = "forbidden"
+source_modules = ["http_deadline.domains"]
+forbidden_modules = ["http_deadline.presentors"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters must not import presentors"
+type = "forbidden"
+source_modules = ["http_deadline.adapters"]
+forbidden_modules = ["http_deadline.presentors"]
