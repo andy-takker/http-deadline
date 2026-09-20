@@ -1,0 +1,13 @@
+schema_version: 1
+name: core
+scenarios:
+  - ../healthy.yaml
+  - ../transient_error.yaml
+  - ../persistent_error.yaml
+  - ../slow_headers.yaml
+  - ../slow_body.yaml
+  - ../semaphore_wait.yaml
+  - ../pool_wait.yaml
+  - ../cancel_in_http.yaml
+  - ../cancel_in_backoff.yaml
+  - ../permanent_error.yaml

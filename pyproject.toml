@@ -1,23 +1,32 @@
 [project]
 name = "http-deadline"
 version = "0.1.0"
-description = "Add your description here"
+description = "Reproducible experiments with HTTP operation deadlines, retries, queueing, response consumption, and cancellation in Python"
 readme = "README.md"
 authors = [
     { name = "Sergey Natalenko", email = "sergey.natalenko@mail.ru" }
 ]
 requires-python = ">=3.14"
-dependencies = []
-
-[project.scripts]
-http-deadline = "http_deadline:main"
+dependencies = [
+    "aiohttp>=3.14.3",
+    "pydantic>=2.13.5",
+    "pyyaml>=6.0.3",
+]
 
 [dependency-groups]
 dev = [
+    "coverage>=7.16.1",
     "import-linter>=2.15",
     "mypy>=2.3.1",
+    "pre-commit>=4.6.2",
     "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.8",
+    "types-pyyaml>=6.0.12.20260906",
+]
+plots = [
+    "matplotlib>=3.11.2",
 ]
 
 [tool.uv]
@@ -70,7 +79,7 @@ exclude_also = [
 ]
 
 [tool.coverage.run]
-branch = false
+branch = true
 source = ["http_deadline"]
 command_line = "-m pytest"
 
@@ -120,10 +129,12 @@ ignore = ["ISC001"]
 fixable = ["ALL"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["http_deadline", "tests"]
+known-first-party = ["http_deadline", "tests", "tools"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
+"examples/*" = ["S101", "T20"]
+"tools/*" = ["T20"]
 
 [tool.mypy]
 check_untyped_defs = true
@@ -133,7 +144,7 @@ ignore_missing_imports = false
 no_implicit_optional = true
 
 [tool.importlinter]
-root_packages = ["http_deadline", "tests"]
+root_packages = ["http_deadline", "tests", "tools"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -159,3 +170,27 @@ name = "Adapters must not import presentors"
 type = "forbidden"
 source_modules = ["http_deadline.adapters"]
 forbidden_modules = ["http_deadline.presentors"]
+
+[[tool.importlinter.contracts]]
+name = "Production must not import tools"
+type = "forbidden"
+source_modules = ["http_deadline"]
+forbidden_modules = ["tools"]
+
+[[tool.importlinter.contracts]]
+name = "Domain must not import application"
+type = "forbidden"
+source_modules = ["http_deadline.domains"]
+forbidden_modules = ["http_deadline.application"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters must not import application"
+type = "forbidden"
+source_modules = ["http_deadline.adapters"]
+forbidden_modules = ["http_deadline.application"]
+
+[[tool.importlinter.contracts]]
+name = "Presentors must not import adapters or application"
+type = "forbidden"
+source_modules = ["http_deadline.presentors"]
+forbidden_modules = ["http_deadline.adapters", "http_deadline.application"]

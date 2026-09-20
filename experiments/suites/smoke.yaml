@@ -1,0 +1,8 @@
+schema_version: 1
+name: smoke
+scenarios:
+  - ../healthy.yaml
+  - ../slow_headers.yaml
+  - ../semaphore_wait.yaml
+  - ../pool_wait.yaml
+  - ../cancel_in_backoff.yaml

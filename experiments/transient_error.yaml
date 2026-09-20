@@ -1,0 +1,57 @@
+schema_version: 1
+name: transient_error
+policies:
+  - single_attempt
+  - retries_per_attempt
+  - retry_cycle_deadline
+  - operation_deadline
+
+operation:
+  budget_ms: 1000
+  max_attempts: 3
+  backoff_ms: [100, 200]
+  jitter: false
+  retryable_statuses: [503]
+  retryable_failures: [attempt_timeout]
+  max_body_bytes: 1048576
+
+http:
+  adapter: aiohttp
+  timeouts:
+    total_ms: 400
+    connect_ms: 300
+    sock_connect_ms: 300
+    sock_read_ms: null
+  connector:
+    limit: 8
+    limit_per_host: 8
+  allow_redirects: false
+  trust_env: false
+
+admission:
+  kind: semaphore
+  limit: 8
+  scope: operation
+
+scenario:
+  type: transient_error
+  steps:
+    - {status: 503, delay_ms: 50}
+    - {status: 200, delay_ms: 50}
+  handler_cancellation: false
+
+run:
+  operations_per_policy: 30
+  independent_repetitions: 3
+  concurrency: 1
+  warmup_operations: 5
+  warmup_mode: healthy
+  policy_order: balanced_rotation
+  seed: 20260920
+  operation_watchdog_ms: 10000
+  scenario_cleanup_grace_ms: 3000
+
+output:
+  schema_version: 1
+  include_events: true
+  max_buffered_events: 1000000

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.17"
+          python-version: "3.14"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups --all-extras
+      - name: Ruff
+        run: |
+          uv run ruff format --check ./http_deadline ./tests ./tools ./examples
+          uv run ruff check ./http_deadline ./tests ./tools ./examples
+      - name: mypy
+        run: uv run mypy --config-file ./pyproject.toml ./http_deadline ./tools ./examples
+      - name: import-linter
+        run: uv run lint-imports --config ./pyproject.toml
+      - name: Tests
+        run: uv run pytest ./tests --junitxml=./junit.xml --cov=./http_deadline --cov-report=xml
+      - name: Smoke suite (C/D on semaphore and pool)
+        run: uv run python -m http_deadline run --suite experiments/suites/smoke.yaml --profile smoke --output results/ci-smoke
+      - name: Validate and plot smoke results
+        run: |
+          uv run python -m tools.validate_results results/ci-smoke
+          uv run python -m tools.plot_results results/ci-smoke
+      - name: Article gate
+        run: |
+          uv run python -m tools.verify_article_refs articles/01-operation-deadline.md
+          uv run python examples/article_deadline.py
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics
+          path: |
+            junit.xml
+            coverage.xml
+            results/ci-smoke

@@ -218,3 +218,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# experiment output; published runs live in results/published-*/
+results/*
+!results/README.md
+!results/published-*/
+results/published-*/derived/*.png
+!results/published-*/derived/*.png
+junit.xml
+coverage.xml
