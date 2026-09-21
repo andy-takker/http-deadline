@@ -2,10 +2,24 @@
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
-from http_deadline.domains.entities import Outcome, PolicyId
+from http_deadline.domains.entities import Outcome, PolicyId, ScenarioType
 from http_deadline.domains.metrics import summarize
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedRun:
+    """What the configuration promised; rows are checked against it."""
+
+    policies: tuple[str, ...]
+    not_applicable: tuple[str, ...]
+    repetitions: int
+    operations_per_policy: int
+    warmup_operations: int
+    scenario_type: ScenarioType
+
 
 KNOWN_POLICIES = {p.value for p in PolicyId}
 KNOWN_OUTCOMES = {o.value for o in Outcome}
@@ -27,8 +41,10 @@ def validate(  # noqa: C901 - a flat checklist reads better than helpers per rul
     events: Iterable[Mapping[str, Any]],
     *,
     max_attempts: int,
+    expected: ExpectedRun | None = None,
 ) -> dict[str, Any]:
     problems: list[str] = []
+    events = list(events)
     ids = [str(r["operation_id"]) for r in operations]
     for operation_id, count in Counter(ids).items():
         if count > 1:
@@ -85,6 +101,10 @@ def validate(  # noqa: C901 - a flat checklist reads better than helpers per rul
                 f"{operation_id}: harness outcome {row['outcome']}: {row.get('note')}"
             )
 
+    if expected is not None:
+        problems.extend(check_completeness(operations, expected))
+        problems.extend(check_queue(operations, events_by_op, expected.scenario_type))
+
     summary = summarize(operations)
     for cell in summary["cells"]:
         if not cell["outcomes_balance_ok"]:
@@ -92,6 +112,76 @@ def validate(  # noqa: C901 - a flat checklist reads better than helpers per rul
                 f"{cell['scenario_id']}/{cell['policy_id']}: outcomes != n_started"
             )
     return {"schema_version": 1, "ok": not problems, "problems": problems}
+
+
+def check_completeness(
+    operations: Sequence[Mapping[str, Any]], expected: ExpectedRun
+) -> list[str]:
+    """Every (repetition, policy) cell must hold exactly the promised rows."""
+    problems: list[str] = []
+    applicable = [p for p in expected.policies if p not in expected.not_applicable]
+    counts: Counter[tuple[int, str, str]] = Counter(
+        (int(r["repetition_id"]), str(r["policy_id"]), str(r["role"]))
+        for r in operations
+    )
+    for repetition in range(expected.repetitions):
+        for policy in applicable:
+            measured = counts.get((repetition, policy, "measured"), 0)
+            warmup = counts.get((repetition, policy, "warmup"), 0)
+            if measured != expected.operations_per_policy:
+                problems.append(
+                    f"repetition {repetition}/{policy}: {measured} measured, "
+                    f"expected {expected.operations_per_policy}"
+                )
+            if warmup != expected.warmup_operations:
+                problems.append(
+                    f"repetition {repetition}/{policy}: {warmup} warmup operations, "
+                    f"expected {expected.warmup_operations}"
+                )
+    seen = {(rep, pol) for rep, pol, _ in counts}
+    for repetition, policy in sorted(seen):
+        if repetition >= expected.repetitions or policy not in applicable:
+            problems.append(f"unexpected rows for repetition {repetition}/{policy}")
+    return problems
+
+
+def check_queue(
+    operations: Sequence[Mapping[str, Any]],
+    events_by_op: Mapping[str, list[Mapping[str, Any]]],
+    scenario_type: ScenarioType,
+) -> list[str]:
+    """The queue a scenario promises must be visible in each operation's events."""
+    problems: list[str] = []
+    for row in operations:
+        if row.get("role") != "measured":
+            continue
+        operation_id = str(row["operation_id"])
+        seq = {e["event"]: int(e["seq"]) for e in events_by_op.get(operation_id, [])}
+        if scenario_type is ScenarioType.SEMAPHORE_WAIT:
+            if "holder_ready" not in seq or seq["holder_ready"] > seq.get(
+                "operation_started", -1
+            ):
+                problems.append(
+                    f"{operation_id}: holder_ready not before operation_started"
+                )
+            if "semaphore_acquired" in seq and seq["semaphore_acquired"] < seq.get(
+                "holder_release_requested", 1 << 62
+            ):
+                problems.append(
+                    f"{operation_id}: semaphore acquired before the holder released it"
+                )
+        elif scenario_type is ScenarioType.POOL_WAIT:
+            if "pool_wait_started" not in seq:
+                problems.append(
+                    f"{operation_id}: no pool_wait_started; the pool was not busy"
+                )
+            if "pool_wait_finished" in seq and seq["pool_wait_finished"] < seq.get(
+                "control_release_requested", 1 << 62
+            ):
+                problems.append(
+                    f"{operation_id}: pool queue ended before the control released it"
+                )
+    return problems
 
 
 def _check_backoff(operation_id: str, events: list[Mapping[str, Any]]) -> list[str]:

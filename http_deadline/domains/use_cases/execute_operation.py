@@ -275,8 +275,22 @@ class ExecuteOperation:
             self._record(
                 "backoff_started", identity, attempt_no=attempt_no, pause_s=pause
             )
-            await asyncio.sleep(pause)
-            trace.backoff_s += pause
+            pause_started = loop.time()
+            try:
+                await asyncio.sleep(pause)
+            except asyncio.CancelledError:
+                # Own scope or external cancel: record the pause that was
+                # actually spent, then let the cancellation propagate.
+                elapsed = loop.time() - pause_started
+                trace.backoff_s += elapsed
+                self._record(
+                    "backoff_interrupted",
+                    identity,
+                    attempt_no=attempt_no,
+                    elapsed_s=elapsed,
+                )
+                raise
+            trace.backoff_s += loop.time() - pause_started
             self._record("backoff_finished", identity, attempt_no=attempt_no)
         raise RuntimeError("retry cycle left without outcome")  # programming error
 

@@ -36,6 +36,12 @@ jobs:
         run: |
           uv run python -m tools.validate_results results/ci-smoke
           uv run python -m tools.plot_results results/ci-smoke
+      - name: Validate the published run
+        run: |
+          for run in results/published-*/; do
+            tar -xzf "$run/events.tar.gz" -C results
+            uv run python -m tools.validate_results "$run"
+          done
       - name: Docs gate
         run: |
           uv run python -m tools.verify_links README.md

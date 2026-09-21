@@ -18,6 +18,14 @@ from http_deadline.domains.use_cases.run_experiment import is_applicable, policy
 HARNESS_OUTCOMES = (Outcome.HARNESS_ERROR, Outcome.HARNESS_TIMEOUT)
 
 
+class RunInterrupted(Exception):
+    """The caller cancelled the run; carries whatever finished before that."""
+
+    def __init__(self, result: ExperimentResult) -> None:
+        super().__init__(f"run interrupted after {len(result.operations)} operations")
+        self.result = result
+
+
 async def run_scenario(
     config: ExperimentConfig, spec: ExperimentSpec, run_id: str
 ) -> ExperimentResult:
@@ -34,7 +42,7 @@ async def run_scenario(
             orders.append(policy_order(spec.policies, repetition_id))
             async with open_stack(config, recorder, run_id) as stack:
                 try:
-                    observations.extend(await stack.runner(spec, repetition_id))
+                    await stack.runner(spec, repetition_id, sink=observations)
                 except HarnessError as exc:
                     reasons.append(f"repetition {repetition_id}: {exc}")
                     status = "invalid"
@@ -42,7 +50,9 @@ async def run_scenario(
     except asyncio.CancelledError:
         status = "interrupted"
         reasons.append("run interrupted by the caller")
-        raise
+        interrupted = True
+    else:
+        interrupted = False
     finally:
         for observation in observations:
             if observation.outcome in HARNESS_OUTCOMES:
@@ -63,4 +73,6 @@ async def run_scenario(
             run_status=status,
             invalid_reasons=tuple(reasons),
         )
+    if interrupted:
+        raise RunInterrupted(result)
     return result

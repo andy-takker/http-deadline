@@ -11,9 +11,9 @@ from http_deadline.adapters.results.rows import (
     event_row,
     operation_rows,
 )
-from http_deadline.domains.entities import ExperimentResult, ExperimentSpec
+from http_deadline.domains.entities import ExperimentResult, ExperimentSpec, PolicyId
 from http_deadline.domains.metrics import summarize
-from http_deadline.domains.validation import resources_ok, validate
+from http_deadline.domains.validation import ExpectedRun, resources_ok, validate
 
 RAW_FILES = (
     "manifest.json",
@@ -73,6 +73,7 @@ class FileResultWriter:
             attempts,
             events,
             max_attempts=self._spec.operation.retry.max_attempts,
+            expected=expected_run(self._spec, result.not_applicable),
         )
         validation["problems"].extend(resources_ok(operations))
         validation["ok"] = not validation["problems"]
@@ -81,6 +82,19 @@ class FileResultWriter:
         _write_json(destination / "summary.json", summarize(operations))
         (destination / "checksums.sha256").write_text(checksums(destination))
         return validation
+
+
+def expected_run(
+    spec: ExperimentSpec, not_applicable: tuple[PolicyId, ...]
+) -> ExpectedRun:
+    return ExpectedRun(
+        policies=tuple(p.value for p in spec.policies),
+        not_applicable=tuple(p.value for p in not_applicable),
+        repetitions=spec.repetitions,
+        operations_per_policy=spec.operations_per_policy,
+        warmup_operations=spec.warmup_operations,
+        scenario_type=spec.scenario.type,
+    )
 
 
 def checksums(directory: Path) -> str:

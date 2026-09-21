@@ -1,6 +1,10 @@
 """Figures drawn only from raw files of one run directory.
 
     uv run python -m tools.plot_results results/<run-id> [--out derived] [--compact]
+        [--allow-invalid]
+
+Runs whose manifest is not valid or whose validation failed are refused unless
+--allow-invalid is given; such figures get an "INVALID RUN" title prefix.
 
 F01 timeline_<scenario>.png  one representative operation per policy
 F06 outcomes_<scenario>.png  useful / late / failed per policy
@@ -24,6 +28,7 @@ from http_deadline.domains.entities import PolicyId
 from http_deadline.domains.metrics import nearest_rank
 from tools.results_io import (
     num,
+    publishable,
     read_csv,
     read_json,
     read_jsonl,
@@ -89,7 +94,7 @@ def phases(
         ),
         "pool_wait_started": ("pool wait", ("pool_wait_finished",)),
         "attempt_started": ("attempt", ("attempt_finished", "attempt_cancelled")),
-        "backoff_started": ("backoff", ("backoff_finished",)),
+        "backoff_started": ("backoff", ("backoff_finished", "backoff_interrupted")),
     }
     closers = {c: name for name, (_, cs) in pairs.items() for c in cs}
     for event in sorted(events, key=lambda e: e["seq"]):
@@ -227,10 +232,14 @@ def plot_timeline(  # noqa: C901 - one figure, several optional decorations
         0, xmax if xmax is not None else max(longest, budget, enforced_max) * 1.25
     )
     n = sum(1 for r in rows if r["role"] == "measured" and r["policy_id"] == order[0])
+    prefix = "INVALID RUN: " if publishable(scenario_dir) else ""
     ax.set_title(
-        title
-        or f"{scenario_dir.name}: одна операция на политику, ближайшая к медиане "
-        f"(N={n} на политику, warmup=healthy, run={manifest['run_id']})",
+        prefix
+        + (
+            title
+            or f"{scenario_dir.name}: одна операция на политику, ближайшая к медиане "
+            f"(N={n} на политику, warmup=healthy, run={manifest['run_id']})"
+        ),
         fontsize=10 if title else 9,
     )
     handles: list[Artist] = [
@@ -419,8 +428,9 @@ def plot_outcomes(scenario_dir: Path, out_dir: Path) -> None:
     n = {p: sum(counts[p].values()) for p in order}
     ax.set_ylabel("операций")
     per_policy = ", ".join(str(n[p]) for p in order)
+    prefix = "INVALID RUN: " if publishable(scenario_dir) else ""
     ax.set_title(
-        f"{scenario_dir.name}: исходы по политикам "
+        f"{prefix}{scenario_dir.name}: исходы по политикам "
         f"(N на политику: {per_policy}; run={manifest['run_id']})",
         fontsize=9,
     )
@@ -435,11 +445,17 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(__doc__ or "")
         return 2
     run_dir = Path(argv[1])
-    args = [a for a in argv if a != "--compact"]
+    allow_invalid = "--allow-invalid" in argv
+    args = [a for a in argv if a not in ("--compact", "--allow-invalid")]
     out_dir = (
         Path(args[3]) if len(args) > 3 and args[2] == "--out" else run_dir / "derived"
     )
     out_dir.mkdir(parents=True, exist_ok=True)
+    refused = [p for d in scenario_dirs(run_dir) for p in publishable(d)]
+    if refused and not allow_invalid:
+        for problem in refused:
+            print(f"refusing to plot: {problem}")
+        return 3
     if "--compact" in argv:
         plot_compact(run_dir, out_dir)
         return 0

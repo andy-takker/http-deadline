@@ -7,7 +7,7 @@ SCENARIO ?= slow_headers
 develop: clean-dev ##@Develop Create virtualenv
 	python$(PYTHON_VERSION) -m venv .venv
 	.venv/bin/pip install -U pip uv
-	.venv/bin/uv sync --all-groups --all-extras
+	.venv/bin/uv sync --locked --all-groups --all-extras
 	.venv/bin/pre-commit install
 
 develop-ci: ##@Develop Install locked dependencies for CI

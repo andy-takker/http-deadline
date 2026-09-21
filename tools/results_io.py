@@ -49,5 +49,19 @@ def verify_checksums(scenario_dir: Path) -> list[str]:
     return problems
 
 
+def publishable(scenario_dir: Path) -> list[str]:
+    """Why this run must not be plotted or tabulated as a result (empty = fine)."""
+    problems = []
+    manifest = read_json(scenario_dir / "manifest.json")
+    if manifest.get("run_status") != "valid":
+        problems.append(f"{scenario_dir.name}: run_status={manifest.get('run_status')}")
+    validation_path = scenario_dir / "validation.json"
+    if not validation_path.exists():
+        problems.append(f"{scenario_dir.name}: validation.json missing")
+    elif not read_json(validation_path).get("ok"):
+        problems.append(f"{scenario_dir.name}: validation.ok is false")
+    return problems
+
+
 def num(value: str | None) -> float | None:
     return None if value in (None, "") else float(value)  # type: ignore[arg-type]

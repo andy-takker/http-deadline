@@ -1,6 +1,6 @@
 """Markdown tables and a numbers.json, from summary.json only.
 
-uv run python -m tools.build_tables results/<run-id> [--out derived]
+uv run python -m tools.build_tables results/<run-id> [--out derived] [--allow-invalid]
 """
 
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from http_deadline.domains.entities import PolicyId
-from tools.results_io import read_json, scenario_dirs
+from tools.results_io import publishable, read_json, scenario_dirs
 
 COLUMNS = (
     ("N", "n_started", "d"),
@@ -77,6 +77,13 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(__doc__ or "")
         return 2
     run_dir = Path(argv[1])
+    allow_invalid = "--allow-invalid" in argv
+    argv = [a for a in argv if a != "--allow-invalid"]
+    refused = [p for d in scenario_dirs(run_dir) for p in publishable(d)]
+    if refused and not allow_invalid:
+        for problem in refused:
+            print(f"refusing to tabulate: {problem}")
+        return 3
     out_dir = (
         Path(argv[3]) if len(argv) > 3 and argv[2] == "--out" else run_dir / "derived"
     )
@@ -86,7 +93,10 @@ def main(argv: list[str]) -> int:
     for scenario_dir in scenario_dirs(run_dir):
         manifest = read_json(scenario_dir / "manifest.json")
         summary = read_json(scenario_dir / "summary.json")
-        chunks.append(table(scenario_dir.name, summary, manifest["not_applicable"]))
+        name = scenario_dir.name
+        if publishable(scenario_dir):
+            name = f"INVALID RUN {name}"
+        chunks.append(table(name, summary, manifest["not_applicable"]))
         numbers[scenario_dir.name] = {
             "run_id": manifest["run_id"],
             "git_commit": manifest["code"]["git_commit"],

@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Sequence
+from typing import Any
 
 from http_deadline.domains.entities import (
     CancelTrigger,
@@ -61,9 +62,14 @@ class RunExperiment:
         self._run_id = run_id
 
     async def __call__(
-        self, spec: ExperimentSpec, repetition_id: int
+        self,
+        spec: ExperimentSpec,
+        repetition_id: int,
+        sink: list[OperationObservation] | None = None,
     ) -> list[OperationObservation]:
-        observations: list[OperationObservation] = []
+        """``sink`` receives each observation as soon as it completes, so an
+        interrupted repetition still leaves its finished operations behind."""
+        observations = sink if sink is not None else []
         for policy in policy_order(spec.policies, repetition_id):
             if not is_applicable(policy, spec.scenario):
                 continue
@@ -135,7 +141,9 @@ class RunExperiment:
         except asyncio.CancelledError:
             current = asyncio.current_task()
             if current is not None and current.cancelling():
-                raise  # the whole run is being interrupted
+                # The whole run is being interrupted: stop our helpers, then go.
+                await _settle(task, canceller, holder)
+                raise
             outcome = Outcome.EXTERNALLY_CANCELLED
         except HarnessError as exc:
             outcome = Outcome.HARNESS_ERROR
@@ -243,3 +251,15 @@ class RunExperiment:
                 attributes=attributes,
             )
         )
+
+
+async def _settle(*tasks: asyncio.Task[Any] | None) -> None:
+    """Cancel and await helper tasks so nothing outlives an interrupted run."""
+    for task in tasks:
+        if task is None or task.done():
+            continue
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001 - shutdown path
+            pass

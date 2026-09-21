@@ -37,14 +37,14 @@ results/<run-id>/<scenario>/
 | `server_arrivals` | число `server_request_started` с ролью операции (без control) |
 | `semaphore_wait_ms` | до `semaphore_acquired` или до прерывания |
 | `pool_wait_ms` | сумма очередей пула по попыткам, прерванные включены |
-| `backoff_ms` | сумма пауз; прерванная пауза считается до `cancellation_observed` |
+| `backoff_ms` | сумма фактически прошедших пауз; прерванная пауза закрывается событием `backoff_interrupted` (в старых журналах — первым `cancellation_observed`/`scope_expired_observed`) |
 | `body_ready_offset_ms` | полный валидный body получен |
 | `external_cancel_requested_offset_ms` | runner вызвал `task.cancel()` |
 | `scope_expired` | собственный `timeout_at` истёк |
 | `payload_ready` | валидный body был получен (даже если outcome не success) |
 | `overshoot_ms` | `max(0, duration − budget)` |
 | `success_within_budget` | `outcome == success AND duration <= budget` |
-| `local_resources_released` | task завершена и семафор свободен после операции |
+| `local_resources_released` | task операции завершена и семафор стенда не заблокирован после неё; это не аудит всех permits и соединений пула |
 | `server_observation_complete` | все handlers операции завершились в grace |
 | `note` | причина harness-исхода |
 
@@ -85,7 +85,7 @@ results/<run-id>/<scenario>/
 interrupted/released`, `attempt_started/finished/failed/cancelled`,
 `pool_wait_started/finished`, `connection_create_started`, `connection_created`,
 `connection_reused`, `request_headers_sent`, `headers_received`,
-`body_read_finished`, `response_context_exited`, `backoff_started/finished`,
+`body_read_finished`, `response_context_exited`, `backoff_started/finished/interrupted`,
 `external_cancel_requested`, `cancellation_observed`, `scope_expired_observed`,
 `holder_ready`, `holder_release_requested`, `holder_released`,
 `control_headers_received`, `control_release_requested`, `control_finished`.

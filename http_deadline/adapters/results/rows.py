@@ -306,14 +306,27 @@ def _backoff_total(events: list[RecordedEvent]) -> float | None:
         return None
     total = 0.0
     for start in starts:
-        end = _first(events, "backoff_finished", start.event.attempt_no)
+        end = _first(events, "backoff_finished", start.event.attempt_no) or _first(
+            events, "backoff_interrupted", start.event.attempt_no
+        )
+        if end is None:
+            # Logs written before backoff_interrupted existed: close the pause
+            # by the first observation of the cancellation or of the expired scope.
+            end = _first_after(
+                events, ("cancellation_observed", "scope_expired_observed"), start
+            )
         if end is not None:
             total += end.event.at_s - start.event.at_s
-        else:
-            observed = _first(events, "cancellation_observed")
-            if observed is not None:
-                total += observed.event.at_s - start.event.at_s
     return total
+
+
+def _first_after(
+    events: list[RecordedEvent], names: tuple[str, ...], after: RecordedEvent
+) -> RecordedEvent | None:
+    for recorded in events:
+        if recorded.event.name in names and recorded.seq > after.seq:
+            return recorded
+    return None
 
 
 def _scope_expired(events: list[RecordedEvent]) -> bool:

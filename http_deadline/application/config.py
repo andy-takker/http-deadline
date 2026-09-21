@@ -201,6 +201,16 @@ class ExperimentConfig(_Strict):
             )
         if len(set(self.policies)) != len(self.policies):
             raise ValueError("policies must be unique")
+        # A queue scenario holds exactly one permit/connection, so the capacity
+        # must be one; otherwise the promised queue never forms.
+        if self.scenario.type == "semaphore_wait" and self.admission.limit != 1:
+            raise ValueError("semaphore_wait requires admission.limit = 1")
+        if self.scenario.type == "pool_wait" and (
+            self.http.connector.limit != 1 or self.http.connector.limit_per_host > 1
+        ):
+            raise ValueError(
+                "pool_wait requires connector.limit = 1 and limit_per_host <= 1"
+            )
         return self
 
     def with_profile(self, profile: Profile) -> "ExperimentConfig":

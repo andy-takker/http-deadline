@@ -136,7 +136,7 @@ Common profile: budget 1000 ms, up to 3 attempts, `ClientTimeout(total=0.4, conn
 
 | File | Server / resources | What it shows |
 |---|---|---|
-| `healthy.yaml` | 200 after 20 ms | the boundary costs nothing on the happy path |
+| `healthy.yaml` | 200 after 20 ms | control: medians of all variants coincide on the happy path |
 | `transient_error.yaml` | 503 after 50 ms, then 200 after 50 ms | retry pays off within the budget |
 | `persistent_error.yaml` | 503 after 50 ms, always | retry only multiplies requests |
 | `slow_headers.yaml` | headers after 800 ms, attempt `total` 400 ms | attempts and pauses adding up |

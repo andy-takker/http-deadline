@@ -13,7 +13,7 @@ from http_deadline.application.config import (
     load_config,
     load_suite,
 )
-from http_deadline.application.experiment import run_scenario
+from http_deadline.application.experiment import RunInterrupted, run_scenario
 from http_deadline.application.manifest import build_manifest
 from http_deadline.domains.metrics import summarize
 from http_deadline.presentors.cli.commands import (
@@ -62,6 +62,8 @@ async def _run(
         config = load_config(path, profile)
         code = await _run_one(config, path, profile, output, run_id, overwrite)
         exit_code = max(exit_code, code)
+        if code == EXIT_INTERRUPTED:
+            break  # never start the next scenario after Ctrl+C
     return exit_code
 
 
@@ -82,7 +84,12 @@ async def _run_one(
     )
     try:
         result = await run_scenario(config, spec, run_id)
-    except asyncio.CancelledError:
+    except RunInterrupted as exc:
+        # Keep what finished, marked interrupted; no rows are invented.
+        FileResultWriter(spec, overwrite=overwrite).write(
+            exc.result, manifest, destination
+        )
+        sys.stderr.write(f"interrupted; partial results in {destination}\n")
         return EXIT_INTERRUPTED
     validation = FileResultWriter(spec, overwrite=overwrite).write(
         result, manifest, destination

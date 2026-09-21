@@ -7,7 +7,7 @@
 
 | Пакет | Версия | Роль |
 |---|---|---|
-| CPython | 3.14.5 (`.python-version`: 3.14) | runtime |
+| CPython | 3.14.7 (`.python-version`: 3.14) | runtime |
 | aiohttp | 3.14.3 | клиент и сервер |
 | pydantic | 2.13.5 | строгая валидация YAML-конфигурации |
 | PyYAML | 6.0.3 | SafeLoader с запретом дублей ключей |

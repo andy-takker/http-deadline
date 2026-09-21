@@ -6,8 +6,9 @@ uv run python -m tools.validate_results results/<run-id>
 import sys
 from pathlib import Path
 
+from http_deadline.domains.entities import ScenarioType
 from http_deadline.domains.metrics import summarize
-from http_deadline.domains.validation import resources_ok, validate
+from http_deadline.domains.validation import ExpectedRun, resources_ok, validate
 from tools.results_io import (
     read_csv,
     read_json,
@@ -24,9 +25,28 @@ def validate_dir(scenario_dir: Path) -> list[str]:
     events = read_jsonl(scenario_dir / "client-events.jsonl") + read_jsonl(
         scenario_dir / "server-events.jsonl"
     )
-    max_attempts = manifest["resolved_config"]["operation"]["max_attempts"]
-    report = validate(operations, attempts, events, max_attempts=max_attempts)
+    resolved = manifest["resolved_config"]
+    expected = ExpectedRun(
+        policies=tuple(resolved["policies"]),
+        not_applicable=tuple(manifest.get("not_applicable", ())),
+        repetitions=resolved["run"]["independent_repetitions"],
+        operations_per_policy=resolved["run"]["operations_per_policy"],
+        warmup_operations=resolved["run"]["warmup_operations"],
+        scenario_type=ScenarioType(resolved["scenario"]["type"]),
+    )
+    report = validate(
+        operations,
+        attempts,
+        events,
+        max_attempts=resolved["operation"]["max_attempts"],
+        expected=expected,
+    )
     problems = list(report["problems"])
+    if len(events) != manifest.get("events_recorded"):
+        problems.append(
+            f"{len(events)} events on disk, manifest says "
+            f"{manifest.get('events_recorded')}"
+        )
     problems.extend(resources_ok(operations))
     problems.extend(verify_checksums(scenario_dir))
     if manifest["run_status"] != "valid":
@@ -46,8 +66,12 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(__doc__ or "")
         return 2
     run_dir = Path(argv[1])
+    dirs = scenario_dirs(run_dir) if run_dir.is_dir() else []
+    if not dirs:
+        print(f"{run_dir}: no scenario directories with manifest.json found")
+        return 3
     exit_code = 0
-    for scenario_dir in scenario_dirs(run_dir):
+    for scenario_dir in dirs:
         problems = validate_dir(scenario_dir)
         status = "ok" if not problems else f"{len(problems)} problem(s)"
         print(f"{scenario_dir.name}: {status}")
