@@ -60,7 +60,8 @@ def build_manifest(
         "profile": profile,
         "code": {
             "git_commit": _git("rev-parse", "HEAD"),
-            "git_dirty": _git("status", "--porcelain") != "",
+            # The run's own output under results/ is not a code change.
+            "git_dirty": _git("status", "--porcelain", "--", ".", ":!results") != "",
             "config_path": str(config_path.relative_to(root))
             if config_path.is_relative_to(root)
             else str(config_path),
