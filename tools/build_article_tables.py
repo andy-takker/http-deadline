@@ -13,8 +13,8 @@ from tools.results_io import read_json, scenario_dirs
 
 COLUMNS = (
     ("N", "n_started", "d"),
-    ("в срок", "n_success_within_budget", "d"),
-    ("поздно", "n_success_late", "d"),
+    ("успешно в срок", "n_success_within_budget", "d"),
+    ("успешно поздно", "n_success_late", "d"),
     ("deadline", "n_deadline_exceeded", "d"),
     ("исчерпано", "n_attempts_exhausted", "d"),
     ("ошибка", "n_upstream_error", "d"),

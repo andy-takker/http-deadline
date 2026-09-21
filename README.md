@@ -86,7 +86,7 @@ http_deadline/
 tests/                        mirrors the package; real sockets for integration tests
 experiments/                  one YAML per scenario, suites/core.yaml and suites/smoke.yaml
 tools/                        validate_results, plot_results, build_article_tables, verify_article_refs
-examples/article_deadline.py  the C/D placement snippets from the article, runnable
+examples/article_deadline.py  the C/D placement snippets from the article; tests/test_article_example.py runs them
 docs/                         methodology, limitations, data schema, hypotheses, claims, ADRs
 articles/                     the Habr article (Russian) and review checklist
 results/                      published raw data; local runs are git-ignored
@@ -109,7 +109,8 @@ Published data: `results/published-2026-09-20/`, one directory per scenario. The
 
 ```bash
 uv run python -m tools.validate_results results/published-2026-09-20
-uv run python -m tools.plot_results results/published-2026-09-20
+uv run python -m tools.plot_results results/published-2026-09-20             # lab figures, all policies
+uv run python -m tools.plot_results results/published-2026-09-20 --article   # the four figures used in the article
 uv run python -m tools.build_article_tables results/published-2026-09-20
 ```
 

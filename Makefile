@@ -57,6 +57,9 @@ validate-results: ##@Experiments Check invariants and checksums of results/RUN
 plots: ##@Experiments Draw figures from results/RUN into results/RUN/derived
 	.venv/bin/python -m tools.plot_results results/$(RUN)
 
+article-plots: ##@Experiments Draw the article's figures from results/RUN into articles/assets
+	.venv/bin/python -m tools.plot_results results/$(RUN) --article --out articles/assets
+
 article-tables: ##@Experiments Build Markdown tables and numbers.json from results/RUN
 	.venv/bin/python -m tools.build_article_tables results/$(RUN)
 

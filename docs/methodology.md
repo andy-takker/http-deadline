@@ -54,7 +54,7 @@ retry-цикл, включая паузы. Это решение стенда, �
 | S02 | `transient_error.yaml` | сервер: 503 через 50 мс, затем 200 через 50 мс (на каждую операцию) |
 | S03 | `persistent_error.yaml` | сервер: 503 через 50 мс всегда |
 | S04 | `slow_headers.yaml` | сервер: заголовки через 800 мс |
-| S05 | `slow_body.yaml` | 16 чанков с паузой 75 мс; `total`=1600, `sock_read`=200 |
+| S05 | `slow_body.yaml` | 16 чанков, первый сразу, дальше 15 пауз по 75 мс (≈1125 мс на тело); `total`=1600, `sock_read`=200 |
 | S06 | `semaphore_wait.yaml` | семафор 1; control-task держит permit 1100 мс от t0 |
 | S07 | `pool_wait.yaml` | connector 1; control-ответ держит соединение 1100 мс от t0; `total`/`connect`=2000 |
 | S08 | `cancel_in_http.yaml` | ответ через 300 мс; cancel через 100 мс после `server_request_started` |
