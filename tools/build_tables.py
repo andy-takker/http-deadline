@@ -1,6 +1,6 @@
-"""Markdown tables and a numbers.json for the article, from summary.json only.
+"""Markdown tables and a numbers.json, from summary.json only.
 
-uv run python -m tools.build_article_tables results/<run-id> [--out derived]
+uv run python -m tools.build_tables results/<run-id> [--out derived]
 """
 
 import json

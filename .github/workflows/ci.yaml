@@ -36,10 +36,11 @@ jobs:
         run: |
           uv run python -m tools.validate_results results/ci-smoke
           uv run python -m tools.plot_results results/ci-smoke
-      - name: Article gate
+      - name: Docs gate
         run: |
-          uv run python -m tools.verify_article_refs articles/01-operation-deadline.md
-          uv run python examples/article_deadline.py
+          uv run python -m tools.verify_links README.md
+          uv run python -m tools.verify_links results/README.md
+          uv run python examples/deadline_placement.py
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4

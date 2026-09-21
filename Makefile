@@ -57,15 +57,16 @@ validate-results: ##@Experiments Check invariants and checksums of results/RUN
 plots: ##@Experiments Draw figures from results/RUN into results/RUN/derived
 	.venv/bin/python -m tools.plot_results results/$(RUN)
 
-article-plots: ##@Experiments Draw the article's figures from results/RUN into articles/assets
-	.venv/bin/python -m tools.plot_results results/$(RUN) --article --out articles/assets
+plots-compact: ##@Experiments Two-variant figures with plain labels into results/RUN/derived
+	.venv/bin/python -m tools.plot_results results/$(RUN) --compact
 
-article-tables: ##@Experiments Build Markdown tables and numbers.json from results/RUN
-	.venv/bin/python -m tools.build_article_tables results/$(RUN)
+tables: ##@Experiments Build Markdown tables and numbers.json from results/RUN
+	.venv/bin/python -m tools.build_tables results/$(RUN)
 
-article-check: ##@Experiments Fail on TODO_RESULT, local paths and dead local links in the article
-	.venv/bin/python -m tools.verify_article_refs articles/01-operation-deadline.md
-	.venv/bin/python examples/article_deadline.py
+docs-check: ##@Experiments Fail on placeholders, local paths and dead local links in READMEs; run the example
+	.venv/bin/python -m tools.verify_links README.md
+	.venv/bin/python -m tools.verify_links results/README.md
+	.venv/bin/python examples/deadline_placement.py
 
 HELP_FUN = \
 	%help; while(<>){push@{$$help{$$2//'options'}},[$$1,$$3] \

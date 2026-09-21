@@ -1,13 +1,13 @@
-"""The runnable test shown in the article: a deadline must cover admission."""
+"""A deadline must cover admission: the placement test from examples/."""
 
 import asyncio
 
 import pytest
 
-from examples.article_deadline import policy_c, policy_d
+from examples.deadline_placement import policy_c, policy_d
 
 
-class TestSuiteArticleExample:
+class TestSuiteDeadlinePlacement:
     async def test_deadline_covers_admission(self) -> None:
         semaphore = asyncio.Semaphore(1)
         await semaphore.acquire()  # the queue exists before the call

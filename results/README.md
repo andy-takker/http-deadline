@@ -1,7 +1,7 @@
 # results/
 
 Локальные прогоны (`results/local-*`, `results/smoke-*`) игнорируются Git.
-Опубликованные данные статьи лежат в `results/published-<date>/`: manifest,
+Опубликованные данные лежат в `results/published-<date>/`: manifest,
 operations/attempts CSV, summary, validation, checksums и `derived/` — в Git как
 есть; журналы событий (`*-events.jsonl`, ~24 МБ) — в `events.tar.gz` рядом.
 Распаковать перед проверкой:
@@ -20,7 +20,7 @@ uv run python -m tools.validate_results results/published-2026-09-20
 
 ```bash
 uv run python -m tools.plot_results results/published-2026-09-20
-uv run python -m tools.build_article_tables results/published-2026-09-20
+uv run python -m tools.build_tables results/published-2026-09-20
 ```
 
 Повторить измерения (новый run ID, старый не перезаписывается):

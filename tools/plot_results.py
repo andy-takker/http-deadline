@@ -1,6 +1,6 @@
-"""Figures for the article, drawn only from raw files of one run directory.
+"""Figures drawn only from raw files of one run directory.
 
-    uv run python -m tools.plot_results results/<run-id> [--out derived] [--article]
+    uv run python -m tools.plot_results results/<run-id> [--out derived] [--compact]
 
 F01 timeline_<scenario>.png  one representative operation per policy
 F06 outcomes_<scenario>.png  useful / late / failed per policy
@@ -119,7 +119,7 @@ def plot_timeline(  # noqa: C901 - one figure, several optional decorations
     nested: bool = False,
     headers_mark: bool = False,
 ) -> None:
-    """Default: every policy, lab labels. Article figures pass a subset,
+    """Default: every policy, lab labels. Compact figures pass a subset,
     plain-language labels, a shorter title and a fixed x-range."""
     rows = read_csv(scenario_dir / "operations.csv")
     manifest = read_json(scenario_dir / "manifest.json")
@@ -310,7 +310,7 @@ def marks(events: list[dict[str, Any]], name: str, t0: float) -> list[float]:
     return [float(e["offset_ms"]) - t0 for e in events if e["event"] == name]
 
 
-ARTICLE_FIGURES: list[dict[str, Any]] = [
+COMPACT_FIGURES: list[dict[str, Any]] = [
     {
         "scenario": "semaphore_wait",
         "policies": ["retry_cycle_deadline", "operation_deadline"],
@@ -323,7 +323,7 @@ ARTICLE_FIGURES: list[dict[str, Any]] = [
             "бюджет до семафора останавливается"
         ),
         "xmax": 1300,
-        "filename": "article_semaphore_wait.png",
+        "filename": "compact_semaphore_wait.png",
     },
     {
         "scenario": "slow_headers",
@@ -334,7 +334,7 @@ ARTICLE_FIGURES: list[dict[str, Any]] = [
         },
         "title": "Три попытки с таймаутом 400 мс заняли полторы секунды",
         "xmax": 1700,
-        "filename": "article_slow_headers.png",
+        "filename": "compact_slow_headers.png",
     },
     {
         "scenario": "pool_wait",
@@ -345,7 +345,7 @@ ARTICLE_FIGURES: list[dict[str, Any]] = [
         },
         "title": "Пул занят 1100 мс: очередь за соединением уже внутри HTTP-вызова",
         "xmax": 1300,
-        "filename": "article_pool_wait.png",
+        "filename": "compact_pool_wait.png",
         "nested": True,
     },
     {
@@ -357,14 +357,14 @@ ARTICLE_FIGURES: list[dict[str, Any]] = [
         },
         "title": "Заголовки через 2 мс, полное тело через 1146 мс",
         "xmax": 1300,
-        "filename": "article_slow_body.png",
+        "filename": "compact_slow_body.png",
         "headers_mark": True,
     },
 ]
 
 
-def plot_article(run_dir: Path, out_dir: Path) -> None:
-    for figure in ARTICLE_FIGURES:
+def plot_compact(run_dir: Path, out_dir: Path) -> None:
+    for figure in COMPACT_FIGURES:
         spec = dict(figure)
         scenario_dir = run_dir / str(spec.pop("scenario"))
         plot_timeline(scenario_dir, out_dir, **spec)
@@ -435,13 +435,13 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(__doc__ or "")
         return 2
     run_dir = Path(argv[1])
-    args = [a for a in argv if a != "--article"]
+    args = [a for a in argv if a != "--compact"]
     out_dir = (
         Path(args[3]) if len(args) > 3 and args[2] == "--out" else run_dir / "derived"
     )
     out_dir.mkdir(parents=True, exist_ok=True)
-    if "--article" in argv:
-        plot_article(run_dir, out_dir)
+    if "--compact" in argv:
+        plot_compact(run_dir, out_dir)
         return 0
     for scenario_dir in scenario_dirs(run_dir):
         plot_timeline(scenario_dir, out_dir)

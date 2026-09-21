@@ -1,6 +1,6 @@
-"""Article gate: no TODO_RESULT placeholders, no local paths, local links resolve.
+"""Docs gate: no TODO_RESULT placeholders, no local paths, local links resolve.
 
-uv run python -m tools.verify_article_refs articles/01-operation-deadline.md
+uv run python -m tools.verify_links README.md
 """
 
 import re
@@ -11,8 +11,8 @@ FORBIDDEN = ("TODO_RESULT", "/mnt/data", "/Users/", "file://")
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 
 
-def check(article: Path) -> list[str]:
-    text = article.read_text()
+def check(document: Path) -> list[str]:
+    text = document.read_text()
     problems = [
         f"forbidden marker {marker!r}" for marker in FORBIDDEN if marker in text
     ]
@@ -20,7 +20,7 @@ def check(article: Path) -> list[str]:
         target = match.group(1)
         if target.startswith(("http://", "https://", "#", "mailto:")):
             continue
-        if not (article.parent / target.split("#")[0]).exists():
+        if not (document.parent / target.split("#")[0]).exists():
             problems.append(f"missing local file {target}")
     return problems
 
@@ -32,7 +32,7 @@ def main(argv: list[str]) -> int:
     problems = check(Path(argv[1]))
     for problem in problems:
         print(f"- {problem}")
-    print("article: ok" if not problems else f"article: {len(problems)} problem(s)")
+    print("links: ok" if not problems else f"links: {len(problems)} problem(s)")
     return 3 if problems else 0
 
 

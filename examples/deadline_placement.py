@@ -1,9 +1,9 @@
-"""The two boundary placements shown in the article, runnable on their own.
+"""The two placements of an overall timeout, runnable on their own.
 
 This is a placement illustration, not the lab's ExecuteOperation: no error
 classification, no pre-expired deadline check, no recorder, no cleanup audit.
 
-    uv run python examples/article_deadline.py
+    uv run python examples/deadline_placement.py
 """
 
 import asyncio

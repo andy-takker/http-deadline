@@ -2,7 +2,7 @@
 
 A small, reproducible bench that answers one question about async Python HTTP clients: **which waits does your "overall timeout" actually cover?** The local semaphore before the request, the connection-pool queue, the retries and the pauses between them, reading the response body, and what happens when the caller cancels.
 
-Стенд, на котором проверяется, какие ожидания на самом деле входят в общий таймаут HTTP-операции: семафор, пул, ретраи, чтение тела, отмена. Статья на русском — [articles/01-operation-deadline.md](articles/01-operation-deadline.md).
+Стенд, на котором проверяется, какие ожидания на самом деле входят в общий таймаут HTTP-операции: семафор, пул, ретраи, чтение тела, отмена.
 
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -73,7 +73,7 @@ budget before semaphore  [ semaphore | retry cycle ─────────�
                          └───────────────────── 1000 ms from t0 ───────────────────┘
 ```
 
-The letters A–D and the ids appear in CSV files, figures and tests; the README and the article use the plain names.
+The letters A–D and the ids appear in CSV files, figures and tests; the README uses the plain names.
 
 ## Try it in two minutes
 
@@ -157,8 +157,8 @@ Published data lives in `results/published-2026-09-20/`, one directory per scena
 tar -xzf results/published-2026-09-20/events.tar.gz -C results
 uv run python -m tools.validate_results results/published-2026-09-20     # invariants, checksums, summary recomputed from CSV
 uv run python -m tools.plot_results results/published-2026-09-20         # lab figures, all variants
-uv run python -m tools.plot_results results/published-2026-09-20 --article   # the four figures used in the article
-uv run python -m tools.build_article_tables results/published-2026-09-20
+uv run python -m tools.plot_results results/published-2026-09-20 --compact   # two-variant figures with plain labels
+uv run python -m tools.build_tables results/published-2026-09-20
 ```
 
 To measure on your own machine:
@@ -196,10 +196,9 @@ http_deadline/
 └── presentors/cli/           argparse parser and terminal reports
 tests/                        mirrors the package; integration tests use real loopback sockets
 experiments/                  one YAML per scenario, suites/core.yaml and suites/smoke.yaml
-tools/                        validate_results, plot_results, build_article_tables, verify_article_refs
-examples/article_deadline.py  the two snippets from the article, runnable; tests/test_article_example.py
+tools/                        validate_results, plot_results, build_tables, verify_links
+examples/deadline_placement.py  the two placements above, runnable; tests/test_deadline_placement.py
 docs/                         methodology, limitations, data schema, hypotheses, claims, ADRs
-articles/                     the Habr article (Russian), its figures and the review checklist
 results/                      published raw data; local runs are git-ignored
 ```
 
@@ -213,7 +212,7 @@ make test-ci   # pytest with coverage; integration tests hit real loopback socke
 make help      # every target with a one-line description
 ```
 
-`tests/test_architecture.py` copies the package, injects a forbidden import and asserts that `lint-imports` goes red. CI (`.github/workflows/ci.yaml`) runs lint, tests, the smoke suite with validation and plots, and the article gate (`make article-check`: no placeholders, no dead local links, the example runs).
+`tests/test_architecture.py` copies the package, injects a forbidden import and asserts that `lint-imports` goes red. CI (`.github/workflows/ci.yaml`) runs lint, tests, the smoke suite with validation and plots, and the docs gate (`make docs-check`: no placeholders, no dead local links in the READMEs, the example runs).
 
 ## Limitations
 
@@ -221,8 +220,7 @@ Loopback only (no DNS, TLS, proxy or network delay); one event loop for client a
 
 ## Documents
 
-- [articles/01-operation-deadline.md](articles/01-operation-deadline.md) — the article (Russian).
-- [docs/claims.md](docs/claims.md) — every claim in the article → where the evidence is.
+- [docs/claims.md](docs/claims.md) — every claim drawn from the bench → where the evidence is.
 - [docs/hypotheses.md](docs/hypotheses.md) — hypotheses fixed before the run, status after.
 - [docs/methodology.md](docs/methodology.md) — t0, clocks, N, warmup, rotation, quantiles.
 - [docs/data-schema.md](docs/data-schema.md) — fields, units, null rules, terminal outcomes.
