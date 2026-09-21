@@ -3,11 +3,11 @@
 Каждый тезис, который выводится из этого стенда, → где доказательство. `kind`: doc (документация/исходник
 зависимости), source (наш код), measurement (raw данные прогона), inference
 (вывод из измерений), limitation. Статус: draft → verified после сверки с
-данными `results/published-2026-09-20`.
+данными `results/published-2026-09-21`.
 
 | ID | Тезис | kind | Доказательство | Область | Контрпример / не проверено | Статус |
 |---|---|---|---|---|---|---|
-| C01 | Три попытки по 400 мс с паузами 100 и 200 мс — это 1500 мс, а не «таймаут 400». | measurement | S04, политика B: `p50_all_ms` ≈ 1507; `attempts.csv` показывает три `attempt_timeout` | стенд, N=90 | Если сервер отвечает быстрее `total`, B укладывается в B (S01–S03). | verified |
+| C01 | Три попытки по 400 мс с паузами 100 и 200 мс — это 1500 мс, а не «таймаут 400». | measurement | S04, политика B: `p50_all_ms` ≈ 1506; `attempts.csv` показывает три `attempt_timeout` | стенд, N=90 | Если сервер отвечает быстрее `total`, B укладывается в B (S01–S03). | verified |
 | C02 | Deadline на retry-цикл (C и D) в S04 останавливает цикл в паузе и не запускает третью попытку. | measurement | S04: C и D `deadline_exceeded`, `adapter_attempts`=2, `server_arrivals`=2 | стенд | — | verified |
 | C03 | В S06 C не ограничила ожидание семафора: успех через 1124 мс (p50) при B=1000; D прервала ожидание на 1000 мс без единого HTTP-вызова. | measurement | S06: C `n_success_late`=N, `useful_success_rate`=0; D `n_deadline_exceeded`=N, `adapter_attempts`=0; события `holder_ready` до `operation_started` | стенд; семафор=1 | C по определению начинает новый B после допуска. Без очереди C и D не отличаются (S01). | verified |
 | C04 | Очередь пула находится внутри попытки: в S07 C и D одинаково прерывают ожидание на 1000 мс. | measurement | S07: C и D `deadline_exceeded`, `pool_wait_interrupted`=true в `attempts.csv`, `server_arrivals`=0 | стенд; connector=1 | Короткий `connect` ограничивает очередь и без deadline (IT06). | verified |
@@ -18,6 +18,6 @@
 | C09 | `ClientTimeout.total` включает ожидание свободного соединения; `connect` тоже. | doc | aiohttp 3.14.3 `client_reference`, `ClientTimeout`; IT06 | версия зафиксирована | — | verified |
 | C10 | `on_request_end` срабатывает до чтения тела. | doc | `aiohttp/client.py` 3.14.3: `send_request_end` перед `return resp`; body читается отдельно | версия зафиксирована | — | verified |
 | C11 | Внутри адаптера `TimeoutError` — только транспортный; внешний scope доставляет `CancelledError`. | source | `adapters/http/client.py`, `docs/decisions/003`; тест `test_race_between_cancel_and_deadline_keeps_diagnostics` | CPython 3.14 | — | verified |
-| C12 | Overshoot D над `t0+B`: медиана 1,3 мс по 360 операциям, максимум 145 мс (одна операция S05), остальные 359 в пределах 6,2 мс. | measurement | operations.csv S04–S07, policy D; `slow_body-r0-D-m0026`: отмена на клиенте и серверный chunk 14 задержались на ~145 мс одновременно, причина по журналам не устанавливается | стенд, loopback, свободный loop | Блокирующий код или загруженный loop увеличили бы overshoot; не измерялось. | verified |
+| C12 | Overshoot D над `t0+B`: медиана 1,3 мс по 360 операциям, максимум 5,3 мс. | measurement | operations.csv S04–S07, policy D. В предыдущем прогоне (тег `run-2026-09-20`) была одна операция с 145 мс: отмена на клиенте и серверный chunk задержались одновременно, причина по журналам не устанавливается | стенд, loopback, свободный loop | Блокирующий код или загруженный loop увеличили бы overshoot; не измерялось. | verified |
 | C13 | Один вызов адаптера не обязан быть одним запросом к серверу. | doc | `aiohttp/client.py`: `retry_persistent_connection` | aiohttp 3.14.3 | В P0 расхождений не ожидается: соединения не рвутся. | verified |
 | C14 | Все выводы относятся к loopback, одному loop, closed-loop нагрузке и указанным версиям. | limitation | `docs/limitations.md` | — | — | verified |

@@ -115,20 +115,20 @@ make plots RUN=local-01             # results/local-01/derived/*.png
 
 ## What was found
 
-From the published run (`results/published-2026-09-20`, 30 operations × 3 independent repetitions per variant and scenario, N = 90 per cell):
+From the published run (`results/published-2026-09-21`, 30 operations × 3 independent repetitions per variant and scenario, N = 90 per cell):
 
 | Question | Result |
 |---|---|
 | Overall timeout opened *after* the semaphore, semaphore busy 1100 ms | success at 1124 ms (median), 0 of 90 within budget |
 | Same timeout opened *before* the semaphore | stops at 1001 ms, 0 requests sent |
-| Three attempts with `total=400 ms` and pauses 100/200 ms | 1507 ms; budget on the operation stops in the second pause at 1001 ms |
+| Three attempts with `total=400 ms` and pauses 100/200 ms | 1506 ms; budget on the operation stops in the second pause at 1001 ms |
 | Connection-pool queue (pool of 1, busy 1100 ms) | inside the HTTP call, so both overall-timeout variants cut it alike at 1001 ms |
 | Slow body (headers at 2 ms, 16 chunks) | full body at 1146 ms; budget on the operation cuts the read at 1001 ms |
 | External cancel in HTTP or in a pause (630 operations) | no second attempt; control returns to the caller in 0.3 ms (median) |
-| Deadline overshoot for the budget-before-semaphore variant (360 operations) | median 1.3 ms; one outlier of 145 ms, the other 359 within 6.2 ms |
+| Deadline overshoot for the budget-before-semaphore variant (360 operations) | median 1.3 ms, maximum 5.3 ms |
 | Retry on a transient 503 / on a persistent 503 | 90/90 within budget / 3 requests per operation and no success |
 
-Full tables for all ten scenarios: [results/published-2026-09-20/derived/tables.md](results/published-2026-09-20/derived/tables.md). Hypotheses written before the run and their status after: [docs/hypotheses.md](docs/hypotheses.md).
+Full tables for all ten scenarios: [results/published-2026-09-21/derived/tables.md](results/published-2026-09-21/derived/tables.md). Hypotheses written before the run and their status after: [docs/hypotheses.md](docs/hypotheses.md).
 
 ## Scenarios
 
@@ -151,14 +151,14 @@ Common profile: budget 1000 ms, up to 3 attempts, `ClientTimeout(total=0.4, conn
 
 ## Reproducing the published run
 
-Published data lives in `results/published-2026-09-20/`, one directory per scenario: `manifest.json` (code commit, versions, environment, resolved config), `operations.csv`, `attempts.csv`, `summary.json`, `validation.json`, `checksums.sha256` and `derived/` with figures and tables. Event logs (`*-events.jsonl`, 24 MB) are packed in `events.tar.gz` next to them.
+Published data lives in `results/published-2026-09-21/`, one directory per scenario: `manifest.json` (code commit, versions, environment, resolved config), `operations.csv`, `attempts.csv`, `summary.json`, `validation.json`, `checksums.sha256` and `derived/` with figures and tables. Event logs (`*-events.jsonl`, 24 MB) are packed in `events.tar.gz` next to them.
 
 ```bash
-tar -xzf results/published-2026-09-20/events.tar.gz -C results
-uv run python -m tools.validate_results results/published-2026-09-20     # invariants, checksums, summary recomputed from CSV
-uv run python -m tools.plot_results results/published-2026-09-20         # lab figures, all variants
-uv run python -m tools.plot_results results/published-2026-09-20 --compact   # two-variant figures with plain labels
-uv run python -m tools.build_tables results/published-2026-09-20
+tar -xzf results/published-2026-09-21/events.tar.gz -C results
+uv run python -m tools.validate_results results/published-2026-09-21     # invariants, checksums, summary recomputed from CSV
+uv run python -m tools.plot_results results/published-2026-09-21         # lab figures, all variants
+uv run python -m tools.plot_results results/published-2026-09-21 --compact   # two-variant figures with plain labels
+uv run python -m tools.build_tables results/published-2026-09-21
 ```
 
 To measure on your own machine:

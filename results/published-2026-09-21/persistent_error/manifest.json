@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "run_id": "published-2026-09-21",
+  "created_utc": "2026-09-21T07:12:03.191450+00:00",
+  "profile": "full",
+  "code": {
+    "git_commit": "f3d361030731039b7b13f7399fdf424c8419566c",
+    "git_dirty": false,
+    "config_path": "experiments/persistent_error.yaml",
+    "config_sha256": "41a83b9e4b8308411620a09f5177f584f79b93b0db47b5ab2e02e854fdb5c23d",
+    "lock_sha256": "9c14ec0e2dfb715317fe2a5f284f6c904149640728e5f6c6180ed8b745862532"
+  },
+  "dependencies": {
+    "python_implementation": "CPython",
+    "python_version": "3.14.7",
+    "aiohttp": "3.14.3",
+    "pydantic": "2.13.5",
+    "pyyaml": "6.0.3",
+    "uv": "0.12.17"
+  },
+  "environment": {
+    "os": "Darwin",
+    "platform": "macOS-27.0-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpu_count": 14,
+    "ram_bytes": 38654705664,
+    "power_mode": "unknown",
+    "container": "unknown"
+  },
+  "async_runtime": {
+    "event_loop": "_UnixSelectorEventLoop",
+    "debug": false,
+    "task_factory": "default",
+    "handler_cancellation": false
+  },
+  "measurement": {
+    "t0": "entry into ExecuteOperation, before the local semaphore",
+    "clock": "loop.time() (monotonic); offsets relative to run origin",
+    "units": "milliseconds in *_ms fields",
+    "quantile_method": "nearest_rank",
+    "python_executable": "/Users/natalenkosv/workspace/my/personal-brand/posts/habr/http-deadline/.venv/bin/python"
+  },
+  "resolved_config": {
+    "schema_version": 1,
+    "name": "persistent_error",
+    "policies": [
+      "single_attempt",
+      "retries_per_attempt",
+      "retry_cycle_deadline",
+      "operation_deadline"
+    ],
+    "operation": {
+      "budget_ms": 1000,
+      "max_attempts": 3,
+      "backoff_ms": [
+        100,
+        200
+      ],
+      "jitter": false,
+      "retryable_statuses": [
+        503
+      ],
+      "retryable_failures": [
+        "attempt_timeout"
+      ],
+      "max_body_bytes": 1048576
+    },
+    "http": {
+      "adapter": "aiohttp",
+      "timeouts": {
+        "total_ms": 400,
+        "connect_ms": 300,
+        "sock_connect_ms": 300,
+        "sock_read_ms": null
+      },
+      "connector": {
+        "limit": 8,
+        "limit_per_host": 8
+      },
+      "allow_redirects": false,
+      "trust_env": false
+    },
+    "admission": {
+      "kind": "semaphore",
+      "limit": 8,
+      "scope": "operation"
+    },
+    "scenario": {
+      "handler_cancellation": false,
+      "type": "persistent_error",
+      "status": 503,
+      "response_delay_ms": 50
+    },
+    "run": {
+      "operations_per_policy": 30,
+      "independent_repetitions": 3,
+      "concurrency": 1,
+      "warmup_operations": 5,
+      "warmup_mode": "healthy",
+      "policy_order": "balanced_rotation",
+      "seed": 20260920,
+      "operation_watchdog_ms": 10000,
+      "scenario_cleanup_grace_ms": 3000
+    },
+    "output": {
+      "schema_version": 1,
+      "include_events": true,
+      "max_buffered_events": 1000000
+    }
+  },
+  "resolved_config_sha256": "0bf64fd8b2a4080ab13018f8f1829a9ed36fe185b8bdc62784546aa8f3f78a0e",
+  "run_status": "valid",
+  "invalid_reasons": [],
+  "policy_orders": [
+    [
+      "single_attempt",
+      "retries_per_attempt",
+      "retry_cycle_deadline",
+      "operation_deadline"
+    ],
+    [
+      "retries_per_attempt",
+      "retry_cycle_deadline",
+      "operation_deadline",
+      "single_attempt"
+    ],
+    [
+      "retry_cycle_deadline",
+      "operation_deadline",
+      "single_attempt",
+      "retries_per_attempt"
+    ]
+  ],
+  "not_applicable": [],
+  "events_recorded": 13743
+}
