@@ -3,6 +3,7 @@
 import asyncio
 import json
 import shutil
+import tarfile
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -182,11 +183,23 @@ class TestSuiteQueueGuards:
         assert len(problems) == 2
 
 
+def _ensure_event_logs(published: Path, copy: Path) -> None:
+    """Event logs are shipped in events.tar.gz, not as loose files in git."""
+    archive = published.parent / "events.tar.gz"
+    for name in ("client-events.jsonl", "server-events.jsonl"):
+        if (copy / name).exists():
+            continue
+        member = f"{published.parent.name}/{published.name}/{name}"
+        with tarfile.open(archive) as tar:
+            (copy / name).write_bytes(tar.extractfile(member).read())  # type: ignore[union-attr]
+
+
 class TestSuitePublishGate:
     @pytest.mark.skipif(not PUBLISHED, reason="no published run in the tree")
     def test_invalid_run_is_refused_by_plots_and_tables(self, tmp_path: Path) -> None:
         copy = tmp_path / "healthy"
         shutil.copytree(PUBLISHED[-1], copy, ignore=shutil.ignore_patterns("derived"))
+        _ensure_event_logs(PUBLISHED[-1], copy)
         manifest = json.loads((copy / "manifest.json").read_text())
         manifest["run_status"] = "invalid"
         (copy / "manifest.json").write_text(json.dumps(manifest))
