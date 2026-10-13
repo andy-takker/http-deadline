@@ -1,0 +1,58 @@
+{
+  "article_semaphore_wait.png": {
+    "run": "published-2026-09-21",
+    "n_per_policy": 90,
+    "operations": [
+      {
+        "operation_id": "semaphore_wait-r0-C-m0005",
+        "duration_ms": 1123.962
+      },
+      {
+        "operation_id": "semaphore_wait-r0-D-m0024",
+        "duration_ms": 1001.318
+      }
+    ]
+  },
+  "article_slow_headers.png": {
+    "run": "published-2026-09-21",
+    "n_per_policy": 90,
+    "operations": [
+      {
+        "operation_id": "slow_headers-r0-B-m0024",
+        "duration_ms": 1506.233
+      },
+      {
+        "operation_id": "slow_headers-r2-D-m0013",
+        "duration_ms": 1001.235
+      }
+    ]
+  },
+  "article_pool_wait.png": {
+    "run": "published-2026-09-21",
+    "n_per_policy": 90,
+    "operations": [
+      {
+        "operation_id": "pool_wait-r2-B-m0028",
+        "duration_ms": 1124.212
+      },
+      {
+        "operation_id": "pool_wait-r1-D-m0017",
+        "duration_ms": 1001.322
+      }
+    ]
+  },
+  "article_slow_body.png": {
+    "run": "published-2026-09-21",
+    "n_per_policy": 90,
+    "operations": [
+      {
+        "operation_id": "slow_body-r2-B-m0023",
+        "duration_ms": 1145.526
+      },
+      {
+        "operation_id": "slow_body-r2-D-m0012",
+        "duration_ms": 1001.275
+      }
+    ]
+  }
+}
