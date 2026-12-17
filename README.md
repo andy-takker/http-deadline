@@ -4,8 +4,11 @@ A small, reproducible bench that answers one question about async Python HTTP cl
 
 Стенд, на котором проверяется, какие ожидания на самом деле входят в общий таймаут HTTP-операции: семафор, пул, ретраи, чтение тела, отмена.
 
+[![CI](https://github.com/andy-takker/http-deadline/actions/workflows/ci.yaml/badge.svg?branch=master)](https://github.com/andy-takker/http-deadline/actions/workflows/ci.yaml?query=branch%3Amaster)
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Published article (in Russian): [«Почему HTTP‑вызов не укладывается в таймаут: очереди, ретраи и asyncio»](https://habr.com/ru/articles/1094050/).
 
 This is a research bench, not an HTTP library. Every measured call goes to a local aiohttp server on loopback whose delays are declared in YAML. Checked with CPython 3.14 and aiohttp 3.14.3 on macOS.
 
@@ -115,7 +118,7 @@ make plots RUN=local-01             # results/local-01/derived/*.png
 
 ### Runnable article client
 
-The [companion article in Russian](docs/article/article.md) includes the final
+The [companion article in Russian](docs/article/article.md) ([published on Habr](https://habr.com/ru/articles/1094050/)) includes the final
 figures and cover. Rebuild the four measured timelines with
 `.venv/bin/python docs/article/build_figures.py` after installing all groups.
 The script verifies the published source checksums before rendering;
